@@ -103,36 +103,30 @@ class UtilitatsFirmaV2ApiTest {
             e.printStackTrace(System.err);
         }
     }
-    
 
     public void testGetAvailableSignatureTypes() throws Exception {
 
         UtilitatsFirmaV2Api api = getApi();
-        
+
         Properties prop = getConfigProperties();
 
         String languageUI = prop.getProperty("languageUI", "ca");
-        
-        
+
         System.out.println("Operations: " + enumToString(SignOperationEnum.class));
         System.out.println("Types: " + enumToString(SignTypeEnum.class));
         System.out.println("Modes: " + enumToString(SignModeEnum.class));
         System.out.println("Algorithms: " + enumToString(SignAlgorithmEnum.class));
-        
+
         System.out.println();
         System.out.println();
-        
-        
-        Set<SignatureTypeInfo>  list =   api.getAvailableSignatureTypes(languageUI);
-        
-        
+
+        Set<SignatureTypeInfo> list = api.getAvailableSignatureTypes(languageUI);
+
         for (SignatureTypeInfo info : list) {
             System.out.println(info.toString());
         }
-        
-        
+
     }
-    
 
     public void testSignatureServerXAdESBinary() throws Exception, FileNotFoundException, IOException {
 
@@ -257,11 +251,13 @@ class UtilitatsFirmaV2ApiTest {
         final String testName = "Firma PAdES en Servidor";
         final Integer expectedError = null;
 
-        UtilitatsFirmaV2Api api = getApi();
+        Properties prop = getConfigProperties();
 
-        final boolean useTimeStamp = false;
+        UtilitatsFirmaV2Api api = getApi(prop);
 
-        List<File> documents = getPdfDocumentsToSign(getConfigProperties());
+        final boolean useTimeStamp = prop.getProperty("useTimestamp", "false").equalsIgnoreCase("true");
+
+        List<File> documents = getPdfDocumentsToSign(prop);
         for (File document : documents) {
             internalTestSignatureServerPAdES(testName, expectedError, api, document, useTimeStamp);
         }
@@ -576,6 +572,12 @@ class UtilitatsFirmaV2ApiTest {
     public UtilitatsFirmaV2Api getApi() throws Exception {
         return getApi(getApiClient());
     }
+    
+    
+    public UtilitatsFirmaV2Api getApi(Properties prop) throws Exception {
+        return getApi(getApiClient(prop));
+    }
+    
 
     public UtilitatsFirmaV2Api getApi(ApiClientWithJsonSupport client) throws Exception {
         UtilitatsFirmaV2Api api = new UtilitatsFirmaV2Api(client);
@@ -694,8 +696,6 @@ class UtilitatsFirmaV2ApiTest {
             File fileToSign = new File(nom); //, mime);
             //System.out.println("    Mida: " + fileToSign.getData().length + " bytes");
 
-            
-
             String detached = prop.getProperty("validatefile." + parts[i] + ".detached");
             File detachedFile;
             if (detached == null || detached.trim().isEmpty()) {
@@ -704,29 +704,28 @@ class UtilitatsFirmaV2ApiTest {
                 //Document detachedDoc = llegirFitxer(detached, "application/octet-stream");
                 detachedFile = new File(detached);
             }
-            
-             ValidateInfoFile infoFile = new ValidateInfoFile(fileToSign, detachedFile, mime);
-            
+
+            ValidateInfoFile infoFile = new ValidateInfoFile(fileToSign, detachedFile, mime);
+
             filesToSign.add(infoFile);
 
         }
 
         return filesToSign;
     }
-    
-    
+
     public static class ValidateInfoFile {
-        
+
         final File signatureDocument;
         final File detachedDocument;
         final String mimeType;
-        
+
         public ValidateInfoFile(File signatureDocument, File detachedDocument, String mimeType) {
             this.signatureDocument = signatureDocument;
             this.detachedDocument = detachedDocument;
             this.mimeType = mimeType;
         }
-        
+
     }
 
     public static final String PROFILE_PADES_PROPERTY = "PROFILE_PADES";
@@ -903,6 +902,10 @@ class UtilitatsFirmaV2ApiTest {
     protected ApiClientWithJsonSupport getApiClient() throws Exception {
 
         Properties prop = getConfigProperties();
+        return getApiClient(prop);
+    }
+
+    public ApiClientWithJsonSupport getApiClient(Properties prop) throws Exception {
         String languageUI = getLanguageUI(prop);
 
         String basePath = getRequiredProperty(prop, "basePath");
@@ -1064,7 +1067,7 @@ class UtilitatsFirmaV2ApiTest {
             output.write(buffer, 0, n);
         }
     }
-    
+
     /**
      * Retorna una cadena amb els noms i valors de qualsevol enumeració.
      * Si l'enum té mètode getValue(), mostra "NOM=valor"; si no, només el nom.
@@ -1098,6 +1101,5 @@ class UtilitatsFirmaV2ApiTest {
         }
         return sb.append("]").toString();
     }
-
 
 }
